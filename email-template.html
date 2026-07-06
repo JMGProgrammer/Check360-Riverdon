@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Check 360° - Notificación</title>
+    <style>
+      body {
+        margin: 0;
+        padding: 0;
+        background-color: #f4f4f4;
+        font-family: Arial, Helvetica, sans-serif;
+        color: #111111;
+      }
+      .wrapper {
+        width: 100%;
+        background-color: #f4f4f4;
+        padding: 24px 0;
+      }
+      .container {
+        max-width: 650px;
+        margin: 0 auto;
+        background: #ffffff;
+        border-radius: 16px;
+        overflow: hidden;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+      }
+      .header {
+        background: linear-gradient(135deg, #ff7a00, #ff5a00);
+        padding: 28px 24px;
+        color: #ffffff;
+      }
+      .header h1 {
+        margin: 0 0 8px;
+        font-size: 24px;
+        font-weight: 700;
+      }
+      .header p {
+        margin: 0;
+        font-size: 14px;
+        opacity: 0.95;
+      }
+      .content {
+        padding: 24px;
+      }
+      .card {
+        background: #fafafa;
+        border-left: 4px solid #ff7a00;
+        border-radius: 10px;
+        padding: 16px 18px;
+        margin-bottom: 16px;
+      }
+      .label {
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: #777777;
+        margin-bottom: 4px;
+        font-weight: 700;
+      }
+      .value {
+        font-size: 15px;
+        font-weight: 600;
+        color: #111111;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+      }
+      .status {
+        display: inline-block;
+        padding: 8px 12px;
+        border-radius: 999px;
+        font-size: 13px;
+        font-weight: 700;
+        background: #111111;
+        color: #ffffff;
+      }
+      .status.warning {
+        background: #ff7a00;
+        color: #ffffff;
+      }
+      .footer {
+        background: #111111;
+        color: #ffffff;
+        padding: 18px 24px;
+        font-size: 12px;
+        text-align: center;
+      }
+      .mono {
+        font-family: Consolas, monospace;
+        font-size: 13px;
+        background: #f2f2f2;
+        padding: 10px 12px;
+        border-radius: 8px;
+        white-space: pre-wrap;
+      }
+      @media only screen and (max-width: 600px) {
+        .grid {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrapper">
+      <div class="container">
+        <div class="header">
+          <h1>Check 360° · Nueva inspección</h1>
+          <p>Se registró un nuevo check de seguridad de unidad.</p>
+        </div>
+
+        <div class="content">
+          <div class="card">
+            <div class="label">Estado</div>
+            <div class="value"><span class="status">{{resultado}}</span></div>
+          </div>
+
+          <div class="grid">
+            <div class="card">
+              <div class="label">Chofer</div>
+              <div class="value">{{chofer}}</div>
+            </div>
+            <div class="card">
+              <div class="label">Patente</div>
+              <div class="value">{{patente}}</div>
+            </div>
+          </div>
+
+          <div class="grid">
+            <div class="card">
+              <div class="label">Fecha</div>
+              <div class="value">{{fecha}}</div>
+            </div>
+            <div class="card">
+              <div class="label">Ciudad</div>
+              <div class="value">{{ciudad}}</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="label">Observaciones</div>
+            <div class="value">{{observaciones}}</div>
+          </div>
+
+          <div class="card">
+            <div class="label">Detalle completo</div>
+            <div class="mono">{{detalle_completo}}</div>
+          </div>
+        </div>
+
+        <div class="footer">Sistema Check 360° · Riverdón S.A.</div>
+      </div>
+    </div>
+  </body>
+</html>

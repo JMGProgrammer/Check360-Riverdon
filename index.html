@@ -557,6 +557,7 @@
       const EMAILJS_SERVICE_ID = "service_7acnuna";
       const EMAILJS_TEMPLATE_ID = "template_f7msu3c";
       const EMAILJS_TO_EMAIL = "jemgprog@gmail.com";
+      const TEMPLATE_EXCEL_URL = "./docs/Check360_Riverdon_Base_Datos.xlsx";
 
       if (window.emailjs && EMAILJS_PUBLIC_KEY !== "Ds61SpxfRfLut8sqR") {
         emailjs.init({ publicKey: EMAILJS_PUBLIC_KEY });
@@ -764,9 +765,74 @@
         hasSig = false;
       });
 
+      function setSheetValue(sheet, rowIndex, colIndex, value) {
+        const cellRef = XLSX.utils.encode_cell({ r: rowIndex, c: colIndex });
+        if (value === null || value === undefined || value === "") {
+          delete sheet[cellRef];
+          return;
+        }
+        sheet[cellRef] = { v: value };
+      }
+
+      async function buildFilledWorkbook(
+        templateParams,
+        checklistRowsData,
+        hasSig,
+      ) {
+        const response = await fetch(TEMPLATE_EXCEL_URL);
+        if (!response.ok) {
+          throw new Error("No se pudo cargar la plantilla Excel");
+        }
+
+        const arrayBuffer = await response.arrayBuffer();
+        const workbook = XLSX.read(arrayBuffer, { type: "array" });
+        const sheetName =
+          workbook.SheetNames.find((name) => name.includes("Base Checks")) ||
+          workbook.SheetNames[0];
+        const sheet = workbook.Sheets[sheetName];
+
+        const dataRowIndex = 3;
+        const headers = [];
+        for (let col = 0; col < 40; col += 1) {
+          const cell = sheet[XLSX.utils.encode_cell({ r: 2, c: col })];
+          headers.push(cell && cell.v ? String(cell.v) : "");
+        }
+
+        setSheetValue(sheet, dataRowIndex, 0, templateParams.fecha);
+        setSheetValue(sheet, dataRowIndex, 1, templateParams.horaSalida);
+        setSheetValue(sheet, dataRowIndex, 2, templateParams.ciudad);
+        setSheetValue(sheet, dataRowIndex, 3, templateParams.chofer);
+        setSheetValue(sheet, dataRowIndex, 4, templateParams.ayudante);
+        setSheetValue(sheet, dataRowIndex, 5, templateParams.patente);
+        setSheetValue(sheet, dataRowIndex, 6, templateParams.km);
+        setSheetValue(sheet, dataRowIndex, 7, templateParams.marca);
+        setSheetValue(
+          sheet,
+          dataRowIndex,
+          8,
+          document.getElementById("vehiculo").value,
+        );
+        setSheetValue(
+          sheet,
+          dataRowIndex,
+          38,
+          templateParams.observaciones || "",
+        );
+        setSheetValue(sheet, dataRowIndex, 39, hasSig ? "Sí" : "No");
+
+        checklistRowsData.forEach((row) => {
+          const colIndex = headers.findIndex((header) => header === row.item);
+          if (colIndex >= 0) {
+            setSheetValue(sheet, dataRowIndex, colIndex, row.status);
+          }
+        });
+
+        return workbook;
+      }
+
       document
         .getElementById("checkForm")
-        .addEventListener("submit", function (e) {
+        .addEventListener("submit", async function (e) {
           e.preventDefault();
 
           if (!fotoFrenteData) {
@@ -876,49 +942,11 @@
           // Descarga y envío automático de la planilla Excel con todos los datos del checkeo
           try {
             if (window.XLSX) {
-              const workbook = XLSX.utils.book_new();
-
-              const summaryRows = [
-                ["CHECK 360° - Inspección de unidad"],
-                ["Turno", templateParams.turno],
-                ["Fecha", templateParams.fecha],
-                ["Hora de salida", templateParams.horaSalida],
-                ["Chofer", templateParams.chofer],
-                ["Ayudante", templateParams.ayudante],
-                ["Ciudad de entrega", templateParams.ciudad],
-                ["Patente", templateParams.patente],
-                ["Kilometraje", templateParams.km],
-                ["Marca", templateParams.marca],
-                ["Vehículo", templateParams.vehiculo],
-                ["Resultado", templateParams.resultado],
-                ["Foto de frente", fotoFrenteData ? "Sí" : "No"],
-                ["Firma", hasSig ? "Sí" : "No"],
-                [],
-                ["Observaciones generales"],
-                [templateParams.observaciones || ""],
-              ];
-
-              const summarySheet = XLSX.utils.aoa_to_sheet(summaryRows);
-              XLSX.utils.book_append_sheet(workbook, summarySheet, "Resumen");
-
-              const checklistRows = [
-                ["Sección", "Item", "Estado", "Observación"],
-              ];
-              checklistRowsData.forEach((row) => {
-                checklistRows.push([
-                  row.section,
-                  row.item,
-                  row.status,
-                  row.observation,
-                ]);
-              });
-              const checklistSheet = XLSX.utils.aoa_to_sheet(checklistRows);
-              XLSX.utils.book_append_sheet(
-                workbook,
-                checklistSheet,
-                "Checklist",
+              const workbook = await buildFilledWorkbook(
+                templateParams,
+                checklistRowsData,
+                hasSig,
               );
-
               const fileName = `check360_${templateParams.patente || "unidad"}_${templateParams.fecha}.xlsx`;
               const excelBase64 = XLSX.write(workbook, {
                 bookType: "xlsx",
@@ -944,7 +972,18 @@
                   .catch((err) => console.error("EmailJS error:", err));
               }
 
-              XLSX.writeFile(workbook, fileName);
+              const workbookBlob = new Blob(
+                [Uint8Array.from(atob(excelBase64), (c) => c.charCodeAt(0))],
+                {
+                  type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                },
+              );
+              const downloadUrl = URL.createObjectURL(workbookBlob);
+              const link = document.createElement("a");
+              link.href = downloadUrl;
+              link.download = fileName;
+              link.click();
+              setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
             } else {
               throw new Error("SheetJS no disponible");
             }
